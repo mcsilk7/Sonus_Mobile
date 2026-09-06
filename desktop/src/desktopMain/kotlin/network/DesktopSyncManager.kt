@@ -1,42 +1,35 @@
 package network
 
 import com.example.sonus.PlatformNetworkMonitor
-import com.example.sonus.db.MusicDao
-import com.example.sonus.network.SonusApiService
-import data.DesktopSessionManager
+import com.example.sonus.network.SessionRepository
+import com.example.sonus.repository.MusicRepository
 import kotlinx.coroutines.*
-import ui.DesktopDI
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
-object DesktopSyncManager {
+object DesktopSyncManager : KoinComponent {
+    private val repository: MusicRepository by inject()
+    private val networkMonitor: PlatformNetworkMonitor by inject()
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var syncJob: Job? = null
 
-    fun startSyncCycle(
-        dao: MusicDao,
-        apiService: SonusApiService,
-        networkMonitor: PlatformNetworkMonitor,
-        sessionManager: DesktopSessionManager
-    ) {
+    fun startSyncCycle(sessionRepo: SessionRepository) {
         syncJob?.cancel()
         syncJob = scope.launch {
             while (isActive) {
                 if (networkMonitor.isNetworkAvailable()) {
-                    processSyncQueue(dao, apiService, sessionManager)
+                    processSyncQueue(sessionRepo)
                 }
-                delay(30_000) // Sprawdzaj co 30 sekund
+                delay(30_000)
             }
         }
     }
 
-    private suspend fun processSyncQueue(
-        dao: MusicDao,
-        apiService: SonusApiService,
-        sessionManager: DesktopSessionManager
-    ) {
-        val pendingActions = dao.getPendingSyncActions()
+    private suspend fun processSyncQueue(sessionRepo: SessionRepository) {
+        val pendingActions = repository.getPendingSyncActions()
         if (pendingActions.isEmpty()) return
 
-        val userId = sessionManager.getUserId()
+        val userId = sessionRepo.getUserId()
         if (userId == -1L) return
 
         println("SONUS_SYNC: Processing ${pendingActions.size} pending actions...")
@@ -45,49 +38,38 @@ object DesktopSyncManager {
             try {
                 val success = when (action.actionType) {
                     "TOGGLE_FAVORITE" -> {
-                        action.songId?.let { apiService.toggleFavorite(userId, it).isNotEmpty() } ?: true
+                        val song = action.songId?.let { repository.getSongById(it) }
+                        if (song != null) {
+                            repository.toggleFavorite(userId, song)
+                            true
+                        } else false
                     }
-                    "ADD_ALBUM" -> {
-                        action.albumId?.let { apiService.addAlbumToLibrary(it, userId).isNotEmpty() } ?: true
-                    }
-                    "REMOVE_ALBUM" -> {
-                        action.albumId?.let { apiService.removeAlbumFromLibrary(it, userId).isNotEmpty() } ?: true
-                    }
+                    "ADD_ALBUM" -> action.albumId?.let { repository.addAlbumToLibrary(userId, it) } ?: true
+                    "REMOVE_ALBUM" -> action.albumId?.let { repository.removeAlbumFromLibrary(userId, it) } ?: true
                     "ADD_SONG_TO_PLAYLIST" -> {
                         val pId = action.playlistId
                         val sId = action.songId
                         if (pId != null && sId != null) {
-                            apiService.addSongToPlaylist(pId, sId).isNotEmpty()
+                            repository.addSongToPlaylist(pId, sId)
                         } else true
                     }
                     "REMOVE_SONG_FROM_PLAYLIST" -> {
                         val pId = action.playlistId
                         val sId = action.songId
                         if (pId != null && sId != null) {
-                            apiService.removeSongFromPlaylist(pId, sId).isNotEmpty()
+                            repository.removeSongFromPlaylist(pId, sId)
                         } else true
                     }
                     else -> true
                 }
 
                 if (success) {
-                    dao.deleteSyncAction(action)
-                    println("SONUS_SYNC: Action ${action.actionType} for ${action.songId} synced successfully.")
+                    repository.deleteSyncAction(action)
+                    println("SONUS_SYNC: Action ${action.actionType} synced successfully.")
                 }
             } catch (e: Exception) {
                 println("SONUS_SYNC: Failed to sync action ${action.actionType}: ${e.message}")
             }
-        }
-    }
-    
-    fun triggerImmediateSync() {
-        scope.launch {
-            val container = DesktopDI.container
-            processSyncQueue(
-                container.dao,
-                container.apiService,
-                DesktopDI.sessionManager
-            )
         }
     }
 }

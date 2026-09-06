@@ -10,6 +10,7 @@ import android.os.Environment
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.sonus.BuildConfig
+import com.example.sonus.network.GithubRelease
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

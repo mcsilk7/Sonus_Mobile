@@ -293,6 +293,21 @@ class MusicRepository(
         dao.clearSearchHistory()
     }
 
+    suspend fun getPendingSyncActions(): List<SyncAction> = withContext(Dispatchers.IO) {
+        dao.getPendingSyncActions()
+    }
+
+    suspend fun getSongById(songId: Long): SongDTO? = withContext(Dispatchers.IO) {
+        dao.getSongById(songId)?.toDTO()
+    }
+
+    suspend fun deleteSyncAction(action: SyncAction) = withContext(Dispatchers.IO) {
+        dao.deleteSyncAction(action)
+    }
+
+    suspend fun getLatestRelease(): GithubRelease = withContext(Dispatchers.IO) {
+        apiService.getLatestGithubRelease()
+    }
 
     suspend fun enrichSongMetadata(songs: List<SongDTO>): List<SongDTO> = withContext(Dispatchers.IO) {
         val favoriteIds = dao.getFavoriteSongs().map { it.id }.toSet()

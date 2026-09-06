@@ -6,9 +6,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
-import com.example.sonus.db.SonusDatabaseProvider
-import com.example.sonus.network.RetrofitClient
-import com.example.sonus.network.SessionManager
+import com.example.sonus.network.VpnConfig
+import org.koin.android.ext.koin.androidContext
+import org.koin.android.ext.koin.androidLogger
 
 class SonusApp : Application() {
 
@@ -16,28 +16,22 @@ class SonusApp : Application() {
         const val CHANNEL_ID = "playback_channel"
         lateinit var appContext: Context
             private set
-        
-        lateinit var di: DependencyContainer
-            private set
     }
 
     override fun onCreate() {
         super.onCreate()
         appContext = this
-        RetrofitClient.init(this)
         
-        val sessionManager = SessionManager(this)
-        val database = SonusDatabaseProvider.getDatabase(this)
-        di = DependencyContainer(
-            dao = database.musicDao(),
-            networkMonitor = AndroidNetworkMonitor(this),
-            dateFormatter = AndroidDateFormatter(),
-            getToken = { sessionManager.getToken() }
-        )
-
-        RecentlyPlayedManager.init(this)
-        SearchHistoryManager.init(this)
-        com.example.sonus.network.WireGuardManager.init(this)
+        initKoin(
+            vpnConfig = VpnConfig(
+                serverPublicKey = BuildConfig.WG_SERVER_PUBLIC_KEY,
+                serverEndpoint = BuildConfig.WG_SERVER_ENDPOINT,
+                clientPrivateKey = BuildConfig.WG_CLIENT_PRIVATE_KEY
+            )
+        ) {
+            androidLogger()
+            androidContext(this@SonusApp)
+        }
 
         // Force dark mode for Retro Studio theme globally
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)

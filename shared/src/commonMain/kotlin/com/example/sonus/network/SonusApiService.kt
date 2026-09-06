@@ -30,4 +30,7 @@ interface SonusApiService {
     // Search
     suspend fun searchSongs(query: String): List<SongDTO>
     suspend fun searchAlbums(query: String): List<AlbumDTO>
+    
+    // Updates
+    suspend fun getLatestGithubRelease(): GithubRelease
 }

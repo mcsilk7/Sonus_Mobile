@@ -10,22 +10,20 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import audio.DesktopPlayer
-import ui.theme.*
+import com.example.sonus.ui.theme.*
 
 @Composable
 fun PlayerBar() {
     val player = DesktopPlayer
     
     Box(modifier = Modifier.fillMaxWidth().height(80.dp).background(StudioBgPanel)) {
-        // Noise Overlay Simulation
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Simple grain effect could be done with a shader
+            // Noise effect
         }
 
         Row(
@@ -34,7 +32,6 @@ fun PlayerBar() {
                 .padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 1. Controls
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {}) {
                     Icon(Icons.Default.SkipPrevious, "Prev", tint = StudioText, modifier = Modifier.size(28.dp))
@@ -54,7 +51,6 @@ fun PlayerBar() {
 
             Spacer(modifier = Modifier.width(32.dp))
 
-            // 3. Progress Center
             Column(modifier = Modifier.weight(1f)) {
                 val song = player.currentSong
                 if (song != null) {
@@ -90,13 +86,12 @@ fun PlayerBar() {
 
             Spacer(modifier = Modifier.width(32.dp))
 
-            // 4. Volume & Queue
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.width(220.dp)
             ) {
                 IconButton(onClick = {}) {
-                    Icon(Icons.Default.QueueMusic, "Queue", tint = StudioTextDim, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.QueueMusic, "Queue", tint = StudioTextDim, modifier = Modifier.size(20.dp))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(Icons.Default.VolumeUp, "Volume", tint = StudioTextDim, modifier = Modifier.size(20.dp))

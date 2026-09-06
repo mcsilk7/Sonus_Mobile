@@ -7,6 +7,7 @@ try {
     @Suppress("UNCHECKED_CAST")
     val writableEnv = field.get(env) as MutableMap<String, String>
     writableEnv.remove("ANDROID_PREFS_ROOT")
+    writableEnv.remove("ANDROID_USER_HOME")
 } catch (e: Exception) {
     // Fallback: if reflection fails, try setting a system property that might take precedence
     System.setProperty("android.prefs.root", "/home/mcsilk/.var/app/com.google.AndroidStudio/config")

@@ -29,7 +29,8 @@ compose.desktop {
         jvmArgs += listOf(
             "--enable-native-access=ALL-UNNAMED",
             "-Dskiko.renderApi=SOFTWARE",
-            "-Dapple.awt.UIElement=true"
+            "-Dapple.awt.UIElement=true",
+            "-Dskiko.data.dir=${System.getProperty("user.home")}/.skiko"
         )
     }
 }

@@ -29,17 +29,6 @@
         </activity>
 
         <service
-            android:name=".PlaybackService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-
-        <service
-            android:name=".network.VpnMonitorService"
-            android:enabled="true"
-            android:exported="false" />
-
-        <service
             android:name="com.wireguard.android.backend.GoBackend$VpnService"
             android:exported="true"
             android:permission="android.permission.BIND_VPN_SERVICE"

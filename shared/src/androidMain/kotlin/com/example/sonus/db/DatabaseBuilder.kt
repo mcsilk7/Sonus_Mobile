@@ -9,5 +9,6 @@ fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<SonusDatabase> {
     return Room.databaseBuilder<SonusDatabase>(
         context = context.applicationContext,
         name = dbFile.absolutePath
-    ).fallbackToDestructiveMigration(dropAllTables = true)
+    ).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+     .fallbackToDestructiveMigration(dropAllTables = true)
 }

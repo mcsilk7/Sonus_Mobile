@@ -10,5 +10,6 @@ fun getDatabaseBuilder(): RoomDatabase.Builder<SonusDatabase> {
     return Room.databaseBuilder<SonusDatabase>(
         name = dbFile.absolutePath,
     ).setDriver(BundledSQLiteDriver())
+        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         .fallbackToDestructiveMigration(dropAllTables = true)
 }

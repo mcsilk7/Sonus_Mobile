@@ -1,6 +1,5 @@
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.Scaffold
 import androidx.compose.material.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -9,25 +8,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.example.sonus.DependencyContainer
-import com.example.sonus.DesktopDateFormatter
-import com.example.sonus.DesktopNetworkMonitor
-import com.example.sonus.db.getDatabaseBuilder
-import data.DesktopSessionManager
-import audio.DesktopPlayer
-import kotlinx.coroutines.launch
-import network.DesktopWireGuardManager
+import cafe.adriel.voyager.navigator.Navigator
+import cafe.adriel.voyager.transitions.SlideTransition
+import com.example.sonus.network.SessionRepository
 import ui.DesktopDI
-import ui.Screen
-import ui.viewmodel.SearchViewModel
 import ui.components.*
-import ui.screens.*
-import ui.theme.SonusTheme
-import ui.theme.StudioBg
+import com.example.sonus.ui.components.SonusLogoPainter
+import com.example.sonus.ui.navigation.*
+import com.example.sonus.ui.theme.SonusTheme
+import com.example.sonus.ui.theme.StudioBg
+import org.koin.core.component.get
 
 
 fun main() {
+    // Force Skiko to use a specific temp/data directory in Flatpak
+    val skikoDir = java.io.File(System.getProperty("user.home") + "/.skiko")
+    if (!skikoDir.exists()) skikoDir.mkdirs()
+    val skikoLib = java.io.File(skikoDir, "libskiko-linux-x64.so")
+    if (skikoLib.exists()) {
+        System.setProperty("skiko.library.path", skikoDir.absolutePath)
+    } else {
+        System.setProperty("skiko.data.dir", skikoDir.absolutePath)
+    }
+
     DesktopDI.init()
+    val sessionRepo: SessionRepository = DesktopDI.get()
     
     application {
         val icon = SonusLogoPainter()
@@ -53,7 +58,6 @@ fun main() {
             icon = icon,
             state = windowState
         ) {
-            // Natywne tło okna, aby uniknąć białych błysków
             LaunchedEffect(window) {
                 val studioBgAwt = java.awt.Color(20, 18, 15) // #14120F
                 window.background = studioBgAwt
@@ -62,101 +66,27 @@ fun main() {
 
             SonusTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = StudioBg) {
-                    val scope = rememberCoroutineScope()
-                    val searchViewModel = remember { SearchViewModel(scope) }
-                    
-                    var currentScreen by remember { 
-                        mutableStateOf<Screen>(if (DesktopDI.sessionManager.isLoggedIn()) Screen.Home else Screen.Login) 
+                    val startScreen = if (sessionRepo.isLoggedIn()) {
+                        AdaptiveMainScreen(
+                            userId = sessionRepo.getUserId(),
+                            username = sessionRepo.getUsername() ?: "OPERATOR",
+                            role = sessionRepo.getRole() ?: "USER",
+                            onSaveSession = { token, user, id, role ->
+                                sessionRepo.saveSession(token, user, id, role ?: "USER")
+                            },
+                            isDesktop = true
+                        )
+                    } else {
+                        LoginScreen(
+                            onSaveSession = { token, user, id, role ->
+                                sessionRepo.saveSession(token, user, id, role ?: "USER")
+                            }
+                        )
                     }
-                    var isLoggedIn by remember { mutableStateOf(DesktopDI.sessionManager.isLoggedIn()) }
-                    var showVpnSetup by remember { mutableStateOf(!DesktopDI.sessionManager.isVpnConfigured()) }
 
-                    LaunchedEffect(Unit) {
-                        if (DesktopDI.sessionManager.isVpnConfigured()) {
-                            if (DesktopWireGuardManager.hasPasswordlessAccess()) {
-                                DesktopWireGuardManager.startVpn()
-                            } else {
-                                showVpnSetup = true
-                            }
-                        }
-                    }
-
-                    // Główny kontener aplikacji z użyciem Scaffold dla stabilności layoutu
-                    Scaffold(
-                        backgroundColor = StudioBg,
-                        topBar = {
-                            if (isLoggedIn) {
-                                HeaderBar(
-                                    query = searchViewModel.query,
-                                    onQueryChange = { 
-                                        searchViewModel.onQueryChange(it)
-                                        if (it.isNotEmpty() && currentScreen !is Screen.Search) {
-                                            currentScreen = Screen.Search
-                                        }
-                                    },
-                                    onProfileClick = { currentScreen = Screen.Profile },
-                                    onLogout = {
-                                        DesktopDI.sessionManager.clearSession()
-                                        isLoggedIn = false
-                                        currentScreen = Screen.Login
-                                    }
-                                )
-                            }
-                        },
-                        bottomBar = {
-                            if (isLoggedIn) {
-                                PlayerBar()
-                            }
-                        }
-                    ) { paddingValues ->
-                        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-                            if (!isLoggedIn) {
-                                LoginScreen(onLoginSuccess = { 
-                                    isLoggedIn = true 
-                                    currentScreen = Screen.Home 
-                                })
-                            } else {
-                                Row(modifier = Modifier.fillMaxSize()) {
-                                    Sidebar(currentScreen) { currentScreen = it }
-                                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                        when (currentScreen) {
-                                            is Screen.Home -> HomeScreen()
-                                            is Screen.Search -> SearchScreen(searchViewModel)
-                                            is Screen.Library -> LibraryScreen()
-                                            is Screen.Favorites -> FavoritesScreen()
-                                            is Screen.Profile -> ProfileScreen()
-                                            is Screen.Settings -> SettingsScreen()
-                                            else -> {}
-                                        }
-                                    }
-                                    RightPanel()
-                                }
-                            }
-
-                            // VPN Setup Overlay
-                            if (showVpnSetup) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.8f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    VpnSetupDialog(
-                                        onConfirm = {
-                                            scope.launch {
-                                                val success = DesktopWireGuardManager.runPermissionSetup()
-                                                if (success) {
-                                                    DesktopDI.sessionManager.setVpnConfigured(true)
-                                                    if (DesktopWireGuardManager.hasPasswordlessAccess()) {
-                                                        DesktopWireGuardManager.startVpn()
-                                                    }
-                                                    showVpnSetup = false
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
-                            }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Navigator(screen = startScreen) { navigator ->
+                            SlideTransition(navigator)
                         }
                     }
                 }

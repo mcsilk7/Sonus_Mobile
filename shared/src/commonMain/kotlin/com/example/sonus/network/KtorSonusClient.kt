@@ -149,4 +149,14 @@ class KtorSonusClient(
             parameter("title", query)
         }.body()
     }
+
+    override suspend fun getLatestGithubRelease(): GithubRelease {
+        // Different base URL for Github
+        val githubClient = HttpClient(client.engine) {
+            install(ContentNegotiation) {
+                json(json)
+            }
+        }
+        return githubClient.get("https://api.github.com/repos/mcsilk7/Sonus_mobile/releases/latest").body()
+    }
 }

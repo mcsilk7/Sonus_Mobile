@@ -17,3 +17,22 @@ tasks.register("run") {
     dependsOn(":desktop:run")
 }
 
+subprojects {
+    configurations.all {
+        resolutionStrategy {
+            force("org.jetbrains.skiko:skiko:0.8.25")
+            force("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.8.25")
+            force("org.jetbrains.skiko:skiko-awt-runtime-macosx-x64:0.8.25")
+            force("org.jetbrains.skiko:skiko-awt-runtime-macosx-arm64:0.8.25")
+            force("org.jetbrains.skiko:skiko-awt-runtime-windows-x64:0.8.25")
+            
+            // Also force compose versions if needed, but Skiko is usually the main issue with UnsatisfiedLinkError
+            eachDependency {
+                if (requested.group.startsWith("org.jetbrains.compose")) {
+                    useVersion("1.7.3")
+                }
+            }
+        }
+    }
+}
+
