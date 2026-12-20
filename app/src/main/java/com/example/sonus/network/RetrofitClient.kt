@@ -11,10 +11,8 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-//    const val BASE_URL = "http://192.168.1.77:8080/"//localhost
-//    const val BASE_URL = "http://192.168.1.59:8080/"//localnetwork
-//    const val BASE_URL = "http://100.126.233.66:8080/"//tailscale
-      const val BASE_URL = "http://10.0.0.1:8080/"//wireguard internal ip
+    // Public Azure Backend URL (HTTP cleartext)
+    const val BASE_URL = "http://9.205.253.193:8080"
 
     private lateinit var sessionManager: SessionManager
     private lateinit var appContext: Context

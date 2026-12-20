@@ -22,7 +22,6 @@ class SonusApp : Application() {
         RetrofitClient.init(this)
         RecentlyPlayedManager.init(this)
         SearchHistoryManager.init(this)
-        com.example.sonus.network.WireGuardManager.init(this)
 
         // Force dark mode for Retro Studio theme globally
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)

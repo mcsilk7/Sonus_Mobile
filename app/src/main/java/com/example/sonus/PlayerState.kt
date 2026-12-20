@@ -91,10 +91,11 @@ object PlayerState {
         val streamUrl = if (isDownloaded) {
             DownloadManager.getSongFile(context, song.id).absolutePath
         } else {
-            RetrofitClient.BASE_URL + "api/songs/${song.id}/stream"
+            val base = RetrofitClient.BASE_URL.removeSuffix("/")
+            "$base/api/songs/${song.id}/stream"
         }
         
-        Log.d("PlayerState", "Starting playback from: $streamUrl (Local: $isLocalSource)")
+        Log.d("PlayerState", "Starting playback from URL: $streamUrl (Local: $isLocalSource)")
         
         val sessionManager = SessionManager(context)
         val token = sessionManager.getToken()
@@ -103,8 +104,8 @@ object PlayerState {
         if (!isLocalSource) {
             token?.let {
                 headers["Authorization"] = "Bearer $it"
-                Log.d("PlayerState", "Auth token added to headers")
-            }
+                Log.d("PlayerState", "Auth token added to headers: Bearer $it")
+            } ?: Log.w("PlayerState", "WARNING: Token is null when trying to stream song!")
         }
 
         try {
@@ -141,7 +142,7 @@ object PlayerState {
                     }
                 }
                 setOnErrorListener { _, what, extra ->
-                    Log.e("PlayerState", "MediaPlayer error: $what, extra: $extra")
+                    Log.e("PlayerState", "MediaPlayer error: what=$what, extra=$extra (URL: $streamUrl)")
                     this@PlayerState.isPlaying = false
                     this@PlayerState.isPreparing = false
                     notifyStateChanged()
