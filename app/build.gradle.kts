@@ -24,8 +24,8 @@ android {
         applicationId = "com.example.sonus"
         minSdk = 24
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.2.1"
+        versionCode = 6
+        versionName = "2.2.2"
 
         buildConfigField("String", "WG_SERVER_PUBLIC_KEY", "\"${localProperties.getProperty("WG_SERVER_PUBLIC_KEY") ?: ""}\"")
         buildConfigField("String", "WG_SERVER_ENDPOINT", "\"${localProperties.getProperty("WG_SERVER_ENDPOINT") ?: ""}\"")
